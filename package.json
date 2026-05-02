@@ -8,14 +8,15 @@
   },
   "scripts": {
     "build": "npm run build:cli && npm run build:extension",
-    "build:cli": "tsc -p tsconfig.base.json",
+    "build:cli": "tsc -p tsconfig.json",
     "build:extension": "rm -rf extension/dist && tsc -p extension/tsconfig.json && mkdir -p extension/dist && cp extension/manifest.json extension/src/popup.html extension/src/popup.css extension/dist/",
     "typecheck": "npm run typecheck:cli && npm run typecheck:extension",
-    "typecheck:cli": "tsc -p tsconfig.base.json --noEmit",
+    "typecheck:cli": "tsc -p tsconfig.json --noEmit",
     "typecheck:extension": "tsc -p extension/tsconfig.json --noEmit",
     "test": "echo \"test placeholder\"",
     "lint": "echo \"lint placeholder\"",
-    "demo": "echo \"demo placeholder\""
+    "demo": "npm run demo:generate",
+    "demo:generate": "npm run build:cli && node dist/cli/index.js generate --input fixtures/logs/sample-observed.log --output profiles/generated.sample.json --preset react --min-count 2"
   },
   "dependencies": {
     "ajv": "^8.17.1"
