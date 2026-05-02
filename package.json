@@ -7,8 +7,12 @@
     "csp": "dist/cli/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run build:cli && npm run build:extension",
+    "build:cli": "tsc -p tsconfig.base.json",
+    "build:extension": "rm -rf extension/dist && tsc -p extension/tsconfig.json && mkdir -p extension/dist && cp extension/manifest.json extension/src/popup.html extension/src/popup.css extension/dist/",
+    "typecheck": "npm run typecheck:cli && npm run typecheck:extension",
+    "typecheck:cli": "tsc -p tsconfig.base.json --noEmit",
+    "typecheck:extension": "tsc -p extension/tsconfig.json --noEmit",
     "test": "echo \"test placeholder\"",
     "lint": "echo \"lint placeholder\"",
     "demo": "echo \"demo placeholder\""

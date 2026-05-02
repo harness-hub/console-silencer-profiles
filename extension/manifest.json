@@ -3,7 +3,19 @@
   "name": "console-silencer-profiles",
   "version": "0.1.0",
   "description": "MVP scaffold for console silencer profiles",
+  "permissions": ["storage", "tabs"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
-    "default_title": "console-silencer-profiles"
-  }
+    "default_title": "console-silencer-profiles",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
 }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Console Silencer Profiles</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup__header">
+        <p class="popup__eyebrow">Console Silencer Profiles</p>
+        <h1 class="popup__title">Active profile</h1>
+      </header>
+
+      <section class="popup__card" aria-live="polite">
+        <p class="popup__label">Current selection</p>
+        <p class="popup__current" data-current-profile>None</p>
+      </section>
+
+      <form class="popup__form" data-profile-form>
+        <label class="popup__field">
+          <span class="popup__label">Profile id</span>
+          <input
+            class="popup__input"
+            data-profile-input
+            name="activeProfileId"
+            type="text"
+            placeholder="default"
+            autocomplete="off"
+          />
+        </label>
+
+        <div class="popup__actions">
+          <button class="popup__button" data-save-button type="submit">Save</button>
+        </div>
+      </form>
+
+      <p class="popup__status" data-status>Ready</p>
+    </main>
+    <script src="popup.js" defer></script>
+  </body>
+</html>
