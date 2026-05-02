@@ -1,0 +1,8 @@
+# csp-devtools v1
+# profile: generated
+^Compiled successfully\.$		suppress
+^Download the React DevTools for a better development experience:.*$		suppress
+^Warning: Each child in a list should have a unique "key" prop\.$		suppress
+^Warning: ReactDOM\.render is no longer supported in React 18\. Use createRoot instead\.$		suppress
+^Warning: ReactDOM\.render is no longer supported in React 18\..*$		suppress
+^Warning:.*Each child in a list should have a unique "key" prop\.$		suppress

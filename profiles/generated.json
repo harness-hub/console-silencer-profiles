@@ -1,0 +1,41 @@
+{
+  "version": "1",
+  "name": "generated",
+  "metadata": {
+    "source": "generated",
+    "preset": "react",
+    "minCount": 2
+  },
+  "rules": [
+    {
+      "pattern": "^Compiled successfully\\.$",
+      "flags": "",
+      "action": "suppress"
+    },
+    {
+      "pattern": "^Download the React DevTools for a better development experience:.*$",
+      "flags": "",
+      "action": "suppress"
+    },
+    {
+      "pattern": "^Warning: Each child in a list should have a unique \"key\" prop\\.$",
+      "flags": "",
+      "action": "suppress"
+    },
+    {
+      "pattern": "^Warning: ReactDOM\\.render is no longer supported in React 18\\. Use createRoot instead\\.$",
+      "flags": "",
+      "action": "suppress"
+    },
+    {
+      "pattern": "^Warning: ReactDOM\\.render is no longer supported in React 18\\..*$",
+      "flags": "",
+      "action": "suppress"
+    },
+    {
+      "pattern": "^Warning:.*Each child in a list should have a unique \"key\" prop\\.$",
+      "flags": "",
+      "action": "suppress"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://console-silencer.local/schemas/filter-profile.schema.json",
+  "title": "Console Silencer Filter Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "name", "metadata", "rules"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "preset", "minCount"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": ["generated", "imported"]
+        },
+        "preset": {
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "minCount": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern", "flags", "action"],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "flags": {
+            "type": "string",
+            "pattern": "^[dgimsuvy]*$"
+          },
+          "action": {
+            "type": "string",
+            "const": "suppress"
+          }
+        }
+      }
+    }
+  }
+}

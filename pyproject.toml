@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "console-silencer-profiles-3"
+version = "0.1.0"
+description = "Shared, framework-aware devtools console filter packs with one-click import/export."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+console_silencer_profiles_3 = "console_silencer_profiles_3.cli:main"
