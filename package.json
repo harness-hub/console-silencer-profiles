@@ -13,7 +13,7 @@
     "typecheck": "npm run typecheck:cli && npm run typecheck:extension",
     "typecheck:cli": "tsc -p tsconfig.json --noEmit",
     "typecheck:extension": "tsc -p extension/tsconfig.json --noEmit",
-    "test": "echo \"test placeholder\"",
+    "test": "npm run build:cli && python3 -m pytest",
     "lint": "echo \"lint placeholder\"",
     "demo": "npm run demo:generate",
     "demo:generate": "npm run build:cli && node dist/cli/index.js generate --input fixtures/logs/sample-observed.log --output profiles/generated.sample.json --preset react --min-count 2"

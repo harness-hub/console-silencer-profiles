@@ -24,6 +24,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 280
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
         }
       }
     },

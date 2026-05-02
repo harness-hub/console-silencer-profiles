@@ -64,10 +64,12 @@ function normalizeTags(tags: string[] | undefined): string[] | undefined {
 function normalizeMetadata(metadata: FilterProfile["metadata"]): FilterProfile["metadata"] {
   const name = toTrimmedString(metadata.name);
   const description = toTrimmedString(metadata.description);
+  const source = toTrimmedString(metadata.source);
 
   return {
     ...(name ? { name } : {}),
-    ...(description ? { description } : {})
+    ...(description ? { description } : {}),
+    ...(source ? { source } : {})
   };
 }
 

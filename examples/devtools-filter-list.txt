@@ -1,0 +1,8 @@
+# name: react-team-noise
+# description: Shared React dev-console filters for DevTools-style filter boxes.
+# source: shared-example
+
+# Copy individual lines into a DevTools filter box or import the whole file with csp import-devtools.
+/^Download the React DevTools for a better development experience:/
+/^Warning: ReactDOM\.render is no longer supported in React 18\./
+/^Warning: Each child in a list should have a unique "key" prop\.$/

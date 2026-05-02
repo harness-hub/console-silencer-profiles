@@ -12,8 +12,8 @@ export interface ParsedCliInvocation {
 
 const commandSummaries: Record<CliCommandName, string> = {
   generate: "Generate a profile from raw log lines.",
-  "import-devtools": "Convert DevTools text filters into profile JSON.",
-  "export-devtools": "Convert profile JSON into DevTools text filters."
+  "import-devtools": "Convert DevTools filter expressions into profile JSON.",
+  "export-devtools": "Convert profile JSON into DevTools filter expressions."
 };
 
 function isCliCommandName(value: string): value is CliCommandName {
@@ -114,7 +114,7 @@ function formatImportUsage(): string {
     "Usage: csp import-devtools --input <txt-file> --name <profile-name> --out <profile.json>",
     "",
     "Options:",
-    "  --input <txt-file>    Read DevTools filter rows from this file.",
+    "  --input <txt-file>    Read newline-delimited DevTools filter expressions from this file.",
     "  --name <profile>      Name to store in the generated profile metadata.",
     "  --out <profile>       Write the converted profile JSON here."
   ].join("\n");
@@ -126,7 +126,7 @@ function formatExportUsage(): string {
     "",
     "Options:",
     "  --profile <profile>   Read a profile JSON file.",
-    "  --out <txt-file>      Write DevTools-compatible filter rows here."
+    "  --out <txt-file>      Write newline-delimited DevTools filter expressions here."
   ].join("\n");
 }
 

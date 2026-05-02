@@ -1,5 +1,12 @@
-import { CspError, normalizeProfile, readTextFile, writeJsonFile } from "../../core";
-import type { FilterRule } from "../../core";
+import {
+  buildImportedDevtoolsProfile,
+  CspError,
+  formatDevtoolsFilterListDiagnostics,
+  normalizeProfile,
+  parseDevtoolsFilterList,
+  readTextFile,
+  writeJsonFile
+} from "../../core";
 
 function assertNoUnknownFlags(args: Record<string, string>, allowed: string[]): void {
   const unknown = Object.keys(args).filter((key) => !allowed.includes(key));
@@ -9,45 +16,6 @@ function assertNoUnknownFlags(args: Record<string, string>, allowed: string[]): 
       `Unknown flags for import-devtools: ${unknown.map((f) => `--${f}`).join(", ")}`
     );
   }
-}
-
-function parseDevtoolsText(raw: string): FilterRule[] {
-  const rules: FilterRule[] = [];
-
-  const lines = raw.split(/\r?\n/);
-  lines.forEach((line, index) => {
-    const trimmed = line.trim();
-
-    if (!trimmed || trimmed.startsWith("#")) {
-      return;
-    }
-
-    const parts = line.split("\t");
-    if (parts.length !== 3) {
-      throw new CspError(
-        "DEVTOOLS_PARSE_FAILED",
-        `Line ${index + 1} must be \"pattern<TAB>flags<TAB>action\"`
-      );
-    }
-
-    const [patternRaw, flagsRaw, actionRaw] = parts;
-    const pattern = patternRaw.trim();
-    const flags = flagsRaw.trim();
-    const action = actionRaw.trim();
-
-    if (!pattern) {
-      throw new CspError("DEVTOOLS_PARSE_FAILED", `Line ${index + 1} has empty pattern`);
-    }
-
-    if (action !== "suppress" && action !== "drop" && action !== "dim" && action !== "tag") {
-      throw new CspError("DEVTOOLS_PARSE_FAILED", `Line ${index + 1} has invalid action \"${action}\"`);
-    }
-
-    const mappedAction: FilterRule["action"] = action === "suppress" ? "drop" : action;
-    rules.push({ id: `imported.${index + 1}`, pattern, flags, methods: ["log"], action: mappedAction });
-  });
-
-  return rules;
 }
 
 export function runImportDevtoolsCommand(args: Record<string, string>): void {
@@ -67,14 +35,18 @@ export function runImportDevtoolsCommand(args: Record<string, string>): void {
     throw new CspError("INVALID_ARG", "Missing required --out <profile.json>");
   }
 
-  const profile = normalizeProfile({
-    version: "1",
-    metadata: {
-      name: profileName,
-      description: "Imported from DevTools text format"
-    },
-    rules: parseDevtoolsText(readTextFile(inputPath))
-  });
+  const parsedList = parseDevtoolsFilterList(readTextFile(inputPath));
+  if (parsedList.diagnostics.length > 0) {
+    throw new CspError(
+      "DEVTOOLS_PARSE_FAILED",
+      `Failed to parse DevTools filter list:\n${formatDevtoolsFilterListDiagnostics(parsedList.diagnostics)}`
+    );
+  }
+  if (parsedList.rules.length === 0) {
+    throw new CspError("DEVTOOLS_PARSE_FAILED", "No valid DevTools filter expressions were found in the input file");
+  }
+
+  const profile = normalizeProfile(buildImportedDevtoolsProfile(profileName, parsedList));
 
   writeJsonFile(outPath, profile);
 }

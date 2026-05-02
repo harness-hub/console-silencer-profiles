@@ -1,4 +1,4 @@
-import { CspError, parseProfileJson, readTextFile, writeTextFile } from "../../core";
+import { CspError, parseProfileJson, readTextFile, serializeDevtoolsFilterList, writeTextFile } from "../../core";
 
 function assertNoUnknownFlags(args: Record<string, string>, allowed: string[]): void {
   const unknown = Object.keys(args).filter((key) => !allowed.includes(key));
@@ -8,18 +8,6 @@ function assertNoUnknownFlags(args: Record<string, string>, allowed: string[]): 
       `Unknown flags for export-devtools: ${unknown.map((f) => `--${f}`).join(", ")}`
     );
   }
-}
-
-function profileToDevtoolsText(rawProfileJson: string): string {
-  const profile = parseProfileJson(rawProfileJson);
-
-  const profileName = profile.metadata.name ?? "unnamed-profile";
-  const lines: string[] = ["# csp-devtools v1", `# profile: ${profileName}`];
-  for (const rule of profile.rules) {
-    lines.push(`${rule.pattern}\t${rule.flags}\t${rule.action}`);
-  }
-
-  return `${lines.join("\n")}\n`;
 }
 
 export function runExportDevtoolsCommand(args: Record<string, string>): void {
@@ -35,6 +23,6 @@ export function runExportDevtoolsCommand(args: Record<string, string>): void {
     throw new CspError("INVALID_ARG", "Missing required --out <txt-file>");
   }
 
-  const devtoolsText = profileToDevtoolsText(readTextFile(profilePath));
+  const devtoolsText = serializeDevtoolsFilterList(parseProfileJson(readTextFile(profilePath)));
   writeTextFile(outPath, devtoolsText);
 }

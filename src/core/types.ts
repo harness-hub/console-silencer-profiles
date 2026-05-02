@@ -36,6 +36,7 @@ export interface FilterRule {
 export interface FilterProfileMetadata {
   name?: string;
   description?: string;
+  source?: string;
 }
 
 export interface FilterProfile {

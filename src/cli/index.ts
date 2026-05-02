@@ -5,11 +5,11 @@ import { runGenerateCommand } from "./commands/generate";
 import { runImportDevtoolsCommand } from "./commands/import-devtools";
 import { formatCliError, formatCliUsage, parseCliArgv, type CliCommandName } from "./format";
 
-const commandHandlers: Record<CliCommandName, (args: Record<string, string>) => void> = {
+const commandHandlers = {
   generate: runGenerateCommand,
   "import-devtools": runImportDevtoolsCommand,
   "export-devtools": runExportDevtoolsCommand
-};
+} satisfies Record<CliCommandName, (args: Record<string, string>) => void>;
 
 function main(): void {
   let activeCommand: CliCommandName | undefined;

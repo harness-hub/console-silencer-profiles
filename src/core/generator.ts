@@ -153,6 +153,7 @@ export function generateProfile(options: GenerateProfileOptions): FilterProfile 
     version: "1",
     metadata: {
       name: options.name,
+      source: "generated",
       description: options.presetName
         ? `Generated ${generatedRules.length} rules from logs with preset "${options.presetName}" (min-count=${options.minCount})`
         : `Generated ${generatedRules.length} rules from logs (min-count=${options.minCount})`
