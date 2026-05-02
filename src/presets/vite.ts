@@ -4,19 +4,25 @@ export const vitePreset: PresetDefinition = {
   name: "vite",
   rules: [
     {
+      id: "vite.local-url",
       pattern: "^Local: http://.*$",
       flags: "",
-      action: "suppress"
+      methods: ["warn"],
+      action: "drop"
     },
     {
+      id: "vite.network-url",
       pattern: "^Network: http://.*$",
       flags: "",
-      action: "suppress"
+      methods: ["warn"],
+      action: "drop"
     },
     {
+      id: "vite-startup-ready",
       pattern: "^VITE v.*ready in .*ms$",
       flags: "",
-      action: "suppress"
+      methods: ["warn"],
+      action: "drop"
     }
   ]
 };

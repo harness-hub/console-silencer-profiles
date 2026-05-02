@@ -13,7 +13,8 @@ function assertNoUnknownFlags(args: Record<string, string>, allowed: string[]): 
 function profileToDevtoolsText(rawProfileJson: string): string {
   const profile = parseProfileJson(rawProfileJson);
 
-  const lines: string[] = ["# csp-devtools v1", `# profile: ${profile.name}`];
+  const profileName = profile.metadata.name ?? "unnamed-profile";
+  const lines: string[] = ["# csp-devtools v1", `# profile: ${profileName}`];
   for (const rule of profile.rules) {
     lines.push(`${rule.pattern}\t${rule.flags}\t${rule.action}`);
   }

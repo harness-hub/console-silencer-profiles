@@ -39,11 +39,12 @@ function parseDevtoolsText(raw: string): FilterRule[] {
       throw new CspError("DEVTOOLS_PARSE_FAILED", `Line ${index + 1} has empty pattern`);
     }
 
-    if (action !== "suppress") {
+    if (action !== "suppress" && action !== "drop" && action !== "dim" && action !== "tag") {
       throw new CspError("DEVTOOLS_PARSE_FAILED", `Line ${index + 1} has invalid action \"${action}\"`);
     }
 
-    rules.push({ pattern, flags, action: "suppress" });
+    const mappedAction: FilterRule["action"] = action === "suppress" ? "drop" : action;
+    rules.push({ id: `imported.${index + 1}`, pattern, flags, methods: ["log"], action: mappedAction });
   });
 
   return rules;
@@ -68,11 +69,9 @@ export function runImportDevtoolsCommand(args: Record<string, string>): void {
 
   const profile = normalizeProfile({
     version: "1",
-    name: profileName,
     metadata: {
-      source: "imported",
-      preset: null,
-      minCount: null
+      name: profileName,
+      description: "Imported from DevTools text format"
     },
     rules: parseDevtoolsText(readTextFile(inputPath))
   });

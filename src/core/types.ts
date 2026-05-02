@@ -1,6 +1,11 @@
 export type ProfileVersion = "1";
+export const PROFILE_VERSION: ProfileVersion = "1";
 
-export type RuleAction = "suppress";
+export const CONSOLE_METHODS = ["log", "warn", "error", "info", "debug"] as const;
+export type ConsoleMethod = (typeof CONSOLE_METHODS)[number];
+
+export const RULE_ACTIONS = ["drop", "dim", "tag"] as const;
+export type RuleAction = (typeof RULE_ACTIONS)[number];
 
 export type ErrorCode =
   | "INVALID_COMMAND"
@@ -18,22 +23,41 @@ export type ErrorCode =
   | "DEVTOOLS_PARSE_FAILED";
 
 export interface FilterRule {
+  id: string;
   pattern: string;
   flags: string;
+  methods: ConsoleMethod[];
   action: RuleAction;
+  tags?: string[];
+  framework?: string;
+  note?: string;
 }
 
 export interface FilterProfileMetadata {
-  source: "generated" | "imported";
-  preset: string | null;
-  minCount: number | null;
+  name?: string;
+  description?: string;
 }
 
 export interface FilterProfile {
   version: ProfileVersion;
-  name: string;
   metadata: FilterProfileMetadata;
   rules: FilterRule[];
+}
+
+export type ProfileValidationIssueCode = "SCHEMA_VALIDATION_FAILED" | "REGEX_COMPILE_FAILED";
+
+export interface ProfileValidationIssue {
+  code: ProfileValidationIssueCode;
+  message: string;
+  path: string;
+  ruleIndex?: number;
+  ruleId?: string;
+}
+
+export interface ProfileValidationResult {
+  valid: boolean;
+  errors: string[];
+  issues: ProfileValidationIssue[];
 }
 
 export interface PresetDefinition {
@@ -53,6 +77,10 @@ export interface GenerateRuleSeed {
   rawLine: string;
   count: number;
 }
+
+export type ValidateProfileObject = (obj: unknown) => ProfileValidationResult;
+export type LoadProfileObject = (obj: unknown) => FilterProfile;
+export type NormalizeProfile = (profile: FilterProfile) => FilterProfile;
 
 export class CspError extends Error {
   code: ErrorCode;

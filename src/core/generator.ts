@@ -44,10 +44,12 @@ function buildRuleSeeds(logContent: string, minCount: number): GenerateRuleSeed[
 }
 
 function ruleSeedsToRules(seeds: GenerateRuleSeed[]): FilterRule[] {
-  return seeds.map((seed) => ({
+  return seeds.map((seed, index) => ({
+    id: `generated.${index + 1}`,
     pattern: `^${escapeLiteralToRegex(seed.rawLine)}$`,
     flags: "",
-    action: "suppress"
+    methods: ["log"],
+    action: "drop"
   }));
 }
 
@@ -57,11 +59,11 @@ export function generateProfile(options: GenerateProfileOptions): FilterProfile 
 
   return normalizeProfile({
     version: "1",
-    name: options.name,
     metadata: {
-      source: "generated",
-      preset: options.presetName ?? null,
-      minCount: options.minCount
+      name: options.name,
+      description: options.presetName
+        ? `Generated from logs with preset "${options.presetName}" (min-count=${options.minCount})`
+        : `Generated from logs (min-count=${options.minCount})`
     },
     rules: mergedRules
   });

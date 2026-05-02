@@ -1,152 +1,207 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
 import { compileRuleRegex } from "./matcher";
+import { validateProfileSchemaObject } from "./schema";
 import { CspError } from "./types";
-import type { FilterProfile, FilterProfileMetadata, FilterRule } from "./types";
+import { CONSOLE_METHODS, PROFILE_VERSION } from "./types";
+import type {
+  FilterProfile,
+  FilterRule,
+  ProfileValidationIssue,
+  ProfileValidationResult
+} from "./types";
 
-const VALID_FLAG_CHARS = new Set(["d", "g", "i", "m", "s", "u", "v", "y"]);
+const VALID_FLAG_CHARS = ["d", "g", "i", "m", "s", "u", "v", "y"] as const;
 
-function schemaPathFromCwd(): string {
-  return path.resolve(process.cwd(), "schemas", "filter-profile.schema.json");
+const VALID_FLAG_SET = new Set<string>(VALID_FLAG_CHARS);
+const VALID_METHOD_SET = new Set<string>(CONSOLE_METHODS);
+
+function toTrimmedString(value: string | undefined): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) {
-    throw new CspError("SCHEMA_VALIDATION_FAILED", message);
-  }
-}
-
-function assertSchemaReadable(): void {
-  const schemaPath = schemaPathFromCwd();
-
-  let rawSchema = "";
-  try {
-    rawSchema = fs.readFileSync(schemaPath, "utf8");
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new CspError("SCHEMA_READ_FAILED", `Unable to read schema at \"${schemaPath}\": ${reason}`);
-  }
-
-  try {
-    JSON.parse(rawSchema);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new CspError("SCHEMA_PARSE_FAILED", `Unable to parse schema at \"${schemaPath}\": ${reason}`);
-  }
+function sortedUnique(values: string[]): string[] {
+  return [...new Set(values)];
 }
 
 function normalizeFlags(flags: string): string {
-  const seen = new Set<string>();
-  for (const flag of [...flags.trim()].sort()) {
-    if (!VALID_FLAG_CHARS.has(flag)) {
-      throw new CspError("INVALID_REGEX_FLAGS", `Invalid regex flag \"${flag}\" in \"${flags}\"`);
-    }
-    seen.add(flag);
-  }
-  return [...seen].join("");
+  const normalized = sortedUnique(
+    flags
+      .trim()
+      .split("")
+      .filter((flag) => VALID_FLAG_SET.has(flag))
+  );
+
+  normalized.sort(
+    (a, b) =>
+      VALID_FLAG_CHARS.indexOf(a as (typeof VALID_FLAG_CHARS)[number]) -
+      VALID_FLAG_CHARS.indexOf(b as (typeof VALID_FLAG_CHARS)[number])
+  );
+
+  return normalized.join("");
 }
 
-function normalizeRule(rule: FilterRule, index: number): FilterRule {
-  if (rule.action !== "suppress") {
-    throw new CspError("SCHEMA_VALIDATION_FAILED", `Rule ${index}: action must be \"suppress\"`);
+function normalizeMethods(methods: FilterRule["methods"]): FilterRule["methods"] {
+  const normalized = sortedUnique(methods.filter((method) => VALID_METHOD_SET.has(method))) as FilterRule["methods"];
+  normalized.sort((a, b) => CONSOLE_METHODS.indexOf(a) - CONSOLE_METHODS.indexOf(b));
+  return normalized;
+}
+
+function normalizeTags(tags: string[] | undefined): string[] | undefined {
+  if (!tags) {
+    return undefined;
   }
 
+  const normalized = sortedUnique(tags.map((tag) => tag.trim()).filter((tag) => tag.length > 0));
+  normalized.sort((a, b) => a.localeCompare(b));
+
+  return normalized.length > 0 ? normalized : undefined;
+}
+
+function normalizeMetadata(metadata: FilterProfile["metadata"]): FilterProfile["metadata"] {
+  const name = toTrimmedString(metadata.name);
+  const description = toTrimmedString(metadata.description);
+
+  return {
+    ...(name ? { name } : {}),
+    ...(description ? { description } : {})
+  };
+}
+
+function normalizeRule(rule: FilterRule): FilterRule {
   const normalized: FilterRule = {
+    id: rule.id.trim(),
     pattern: rule.pattern.trim(),
     flags: normalizeFlags(rule.flags),
-    action: "suppress"
+    methods: normalizeMethods(rule.methods),
+    action: rule.action
   };
 
-  if (normalized.pattern.length === 0) {
-    throw new CspError("SCHEMA_VALIDATION_FAILED", `Rule ${index}: pattern must be non-empty`);
+  const tags = normalizeTags(rule.tags);
+  if (tags) {
+    normalized.tags = tags;
   }
 
-  compileRuleRegex(normalized.pattern, normalized.flags, `Rule ${index}`);
+  const framework = toTrimmedString(rule.framework);
+  if (framework) {
+    normalized.framework = framework;
+  }
+
+  const note = toTrimmedString(rule.note);
+  if (note) {
+    normalized.note = note;
+  }
 
   return normalized;
 }
 
-function normalizeMetadata(metadata: FilterProfileMetadata): FilterProfileMetadata {
-  const preset = metadata.preset === null ? null : metadata.preset.trim();
-
-  assert(metadata.source === "generated" || metadata.source === "imported", "metadata.source must be generated or imported");
-  assert(preset === null || preset.length > 0, "metadata.preset must be null or a non-empty string");
-  assert(
-    metadata.minCount === null || (Number.isInteger(metadata.minCount) && metadata.minCount >= 1),
-    "metadata.minCount must be null or an integer >= 1"
-  );
-
-  return {
-    source: metadata.source,
-    preset,
-    minCount: metadata.minCount
-  };
+function ruleKey(rule: FilterRule): string {
+  return [
+    rule.id,
+    rule.pattern,
+    rule.flags,
+    rule.action,
+    rule.methods.join(","),
+    (rule.tags ?? []).join(","),
+    rule.framework ?? "",
+    rule.note ?? ""
+  ].join("\t");
 }
 
 function sortAndDedupeRules(rules: FilterRule[]): FilterRule[] {
   const map = new Map<string, FilterRule>();
+
   for (const rule of rules) {
-    const key = `${rule.pattern}\t${rule.flags}\t${rule.action}`;
+    const key = ruleKey(rule);
     if (!map.has(key)) {
       map.set(key, rule);
     }
   }
 
   return [...map.values()].sort((a, b) => {
-    if (a.pattern !== b.pattern) {
-      return a.pattern.localeCompare(b.pattern);
-    }
-    if (a.flags !== b.flags) {
-      return a.flags.localeCompare(b.flags);
-    }
-    return a.action.localeCompare(b.action);
+    if (a.id !== b.id) return a.id.localeCompare(b.id);
+    if (a.pattern !== b.pattern) return a.pattern.localeCompare(b.pattern);
+    if (a.flags !== b.flags) return a.flags.localeCompare(b.flags);
+    if (a.action !== b.action) return a.action.localeCompare(b.action);
+
+    const methodCmp = a.methods.join(",").localeCompare(b.methods.join(","));
+    if (methodCmp !== 0) return methodCmp;
+
+    const tagCmp = (a.tags ?? []).join(",").localeCompare((b.tags ?? []).join(","));
+    if (tagCmp !== 0) return tagCmp;
+
+    const frameworkCmp = (a.framework ?? "").localeCompare(b.framework ?? "");
+    if (frameworkCmp !== 0) return frameworkCmp;
+
+    return (a.note ?? "").localeCompare(b.note ?? "");
   });
 }
 
-function assertProfileInputShape(input: unknown): asserts input is FilterProfile {
-  if (!input || typeof input !== "object") {
-    throw new CspError("PROFILE_TYPE_FAILED", "Profile must be an object");
+function collectRegexIssues(profile: FilterProfile): ProfileValidationIssue[] {
+  const issues: ProfileValidationIssue[] = [];
+
+  for (const [index, rule] of profile.rules.entries()) {
+    const ruleId = rule.id.trim();
+
+    try {
+      compileRuleRegex(rule.pattern, rule.flags, `Rule ${index + 1}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      issues.push({
+        code: "REGEX_COMPILE_FAILED",
+        path: `/rules/${index}`,
+        ruleIndex: index,
+        ...(ruleId.length > 0 ? { ruleId } : {}),
+        message
+      });
+    }
   }
 
-  const profile = input as Record<string, unknown>;
-  if (typeof profile.version !== "string") {
-    throw new CspError("PROFILE_TYPE_FAILED", "Profile version must be a string");
-  }
-  if (typeof profile.name !== "string") {
-    throw new CspError("PROFILE_TYPE_FAILED", "Profile name must be a string");
-  }
-  if (!profile.metadata || typeof profile.metadata !== "object") {
-    throw new CspError("PROFILE_TYPE_FAILED", "Profile metadata must be an object");
-  }
-  if (!Array.isArray(profile.rules)) {
-    throw new CspError("PROFILE_TYPE_FAILED", "Profile rules must be an array");
-  }
+  return issues;
 }
 
-function validateNormalizedProfile(profile: FilterProfile): void {
-  assert(profile.version === "1", "version must be \"1\"");
-  assert(profile.name.length >= 1, "name must be non-empty");
-  assert(profile.name.length <= 120, "name must not exceed 120 characters");
+export function validateProfileObject(obj: unknown): ProfileValidationResult {
+  const schemaResult = validateProfileSchemaObject(obj);
+  if (!schemaResult.valid) {
+    return schemaResult;
+  }
+
+  const profile = obj as FilterProfile;
+  const regexIssues = collectRegexIssues(profile);
+
+  if (regexIssues.length > 0) {
+    return {
+      valid: false,
+      issues: regexIssues,
+      errors: regexIssues.map((issue) => `${issue.path}: ${issue.message}`)
+    };
+  }
+
+  return { valid: true, errors: [], issues: [] };
 }
 
 export function normalizeProfile(input: FilterProfile): FilterProfile {
-  assertSchemaReadable();
-  assertProfileInputShape(input);
-
-  const name = input.name.trim();
-  const metadata = normalizeMetadata(input.metadata);
-  const rules = sortAndDedupeRules(input.rules.map((rule, index) => normalizeRule(rule, index)));
-
-  const normalized: FilterProfile = {
-    version: "1",
-    name,
-    metadata,
-    rules
+  return {
+    version: PROFILE_VERSION,
+    metadata: normalizeMetadata(input.metadata),
+    rules: sortAndDedupeRules(input.rules.map((rule) => normalizeRule(rule)))
   };
+}
 
-  validateNormalizedProfile(normalized);
+export function loadProfileObject(obj: unknown): FilterProfile {
+  const validation = validateProfileObject(obj);
 
-  return normalized;
+  if (!validation.valid) {
+    const hasRegexIssue = validation.issues.some((issue) => issue.code === "REGEX_COMPILE_FAILED");
+    const code = hasRegexIssue ? "REGEX_COMPILE_FAILED" : "SCHEMA_VALIDATION_FAILED";
+
+    throw new CspError(code, `Profile validation failed:\n${validation.errors.map((error) => `- ${error}`).join("\n")}`);
+  }
+
+  return normalizeProfile(obj as FilterProfile);
 }
 
 export function parseProfileJson(raw: string): FilterProfile {
@@ -159,5 +214,5 @@ export function parseProfileJson(raw: string): FilterProfile {
     throw new CspError("PROFILE_PARSE_FAILED", `Failed to parse profile JSON: ${reason}`);
   }
 
-  return normalizeProfile(parsed as FilterProfile);
+  return loadProfileObject(parsed);
 }
