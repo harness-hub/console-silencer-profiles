@@ -1,0 +1,259 @@
+{
+  "version": "1",
+  "metadata": {
+    "name": "Next.js team dev noise",
+    "description": "Shared Next.js development profile that drops startup, compile, HMR, and telemetry chatter while dimming repeat dev-only warnings teams usually ignore locally."
+  },
+  "rules": [
+    {
+      "id": "next.banner.version",
+      "pattern": "^\\s*(?:▲\\s+)?Next\\.js\\s+\\d+(?:\\.\\d+){1,2}(?:[-+][\\w.-]+)?$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Version banner printed when the dev server boots."
+    },
+    {
+      "id": "next.banner.local-url",
+      "pattern": "^\\s*-\\s+Local:\\s+https?://\\S+$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Local development URL line from the startup banner."
+    },
+    {
+      "id": "next.banner.network-url",
+      "pattern": "^\\s*-\\s+Network:\\s+https?://\\S+$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Network URL line from the startup banner."
+    },
+    {
+      "id": "next.banner.environment",
+      "pattern": "^\\s*-\\s+Environments?:\\s+.+$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Environment file summary printed during startup."
+    },
+    {
+      "id": "next.starting",
+      "pattern": "^\\s*(?:✓\\s+)?Starting\\.\\.\\.$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Transient startup progress line."
+    },
+    {
+      "id": "next.ready-in",
+      "pattern": "^\\s*(?:✓\\s+)?Ready in \\d+(?:\\.\\d+)?(?:ms|s)$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Ready timing summary after the dev server starts."
+    },
+    {
+      "id": "next.ready-started-server",
+      "pattern": "^ready - started server on .+$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup"],
+      "framework": "next",
+      "note": "Legacy dev-server boot banner from older Next.js releases."
+    },
+    {
+      "id": "next.compile-start",
+      "pattern": "^\\s*(?:○\\s+)?Compiling(?:\\s+.+)?$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Compile-in-progress chatter for startup and hot updates."
+    },
+    {
+      "id": "next.compile-success",
+      "pattern": "^\\s*(?:✓\\s+)?Compiled(?:\\s+.+?)?\\s+in \\d+(?:\\.\\d+)?(?:ms|s)(?:\\s*\\(\\d+ modules\\))?$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Route compile success summary emitted after each rebuild."
+    },
+    {
+      "id": "next.event-compiled-client",
+      "pattern": "^event - compiled client and server successfully$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup", "hmr"],
+      "framework": "next",
+      "note": "Legacy initial compilation success message."
+    },
+    {
+      "id": "next.event-compiled-successfully",
+      "pattern": "^event - compiled successfully$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Legacy HMR recompilation success line."
+    },
+    {
+      "id": "next.wait-compiling",
+      "pattern": "^wait\\s+-\\s+compiling$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Legacy compile-in-progress indicator."
+    },
+    {
+      "id": "next.fast-refresh-info",
+      "pattern": "^info\\s+-\\s+Fast Refresh",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Server-side Fast Refresh status lines."
+    },
+    {
+      "id": "next.fast-refresh-client-status",
+      "pattern": "^\\[Fast Refresh\\]\\s+(?:rebuilding|done in \\d+ms)$",
+      "flags": "",
+      "methods": ["log", "info", "debug"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Browser-side Fast Refresh progress messages."
+    },
+    {
+      "id": "next.fast-refresh-full-reload",
+      "pattern": "^(?:warn\\s+-\\s+)?Fast Refresh had to perform a full reload\\.$",
+      "flags": "",
+      "methods": ["warn"],
+      "action": "dim",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Common full-reload notice after edits that cannot hot-swap cleanly."
+    },
+    {
+      "id": "next.fast-refresh-client-full-reload",
+      "pattern": "^\\[Fast Refresh\\]\\s+performing full reload(?: because .+)?$",
+      "flags": "",
+      "methods": ["log", "warn", "info"],
+      "action": "dim",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Client-side Fast Refresh fallback reload notice."
+    },
+    {
+      "id": "next.telemetry-notice",
+      "pattern": "Attention: Next\\.js now collects completely anonymous telemetry",
+      "flags": "i",
+      "methods": ["log", "warn", "info"],
+      "action": "drop",
+      "tags": ["telemetry"],
+      "framework": "next",
+      "note": "One-time telemetry notice printed on first local run."
+    },
+    {
+      "id": "next.telemetry-disabled",
+      "pattern": "Next\\.js telemetry is (?:completely anonymous|disabled)",
+      "flags": "i",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["telemetry"],
+      "framework": "next",
+      "note": "Telemetry state confirmation line."
+    },
+    {
+      "id": "next.telemetry-learn-more",
+      "pattern": "^Learn more here: https://nextjs\\.org/telemetry$",
+      "flags": "",
+      "methods": ["log", "warn", "info"],
+      "action": "drop",
+      "tags": ["telemetry"],
+      "framework": "next",
+      "note": "Telemetry documentation link shown with the onboarding notice."
+    },
+    {
+      "id": "next.experimental-feature-warning",
+      "pattern": "^warn\\s+-\\s+You have enabled experimental feature",
+      "flags": "",
+      "methods": ["warn"],
+      "action": "dim",
+      "tags": ["config"],
+      "framework": "next",
+      "note": "Repeated startup warning for teams knowingly using experimental flags."
+    },
+    {
+      "id": "next.image-config-warning",
+      "pattern": "^warn\\s+-\\s+You are using `next/image` with",
+      "flags": "",
+      "methods": ["warn"],
+      "action": "dim",
+      "tags": ["config"],
+      "framework": "next",
+      "note": "Repeated image configuration advisory that often resurfaces on rebuilds."
+    },
+    {
+      "id": "next.duplicate-page-warning",
+      "pattern": "^warn\\s+-\\s+Duplicate page detected",
+      "flags": "",
+      "methods": ["warn"],
+      "action": "dim",
+      "tags": ["routing"],
+      "framework": "next",
+      "note": "Pages-router duplicate route warning that can flood local rebuilds."
+    },
+    {
+      "id": "next.webpack-hmr-connected",
+      "pattern": "\\[HMR\\] connected",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Browser-side webpack HMR connection message."
+    },
+    {
+      "id": "next.webpack-hmr-waiting",
+      "pattern": "\\[HMR\\] Waiting for update signal from WDS\\.\\.\\.",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr"],
+      "framework": "next",
+      "note": "Browser-side webpack HMR waiting message."
+    },
+    {
+      "id": "next.router-prefetch-info",
+      "pattern": "^\\[next\\] prefetch",
+      "flags": "i",
+      "methods": ["log", "debug"],
+      "action": "drop",
+      "tags": ["router"],
+      "framework": "next",
+      "note": "Router prefetch debug output when Next routing diagnostics are enabled."
+    }
+  ]
+}

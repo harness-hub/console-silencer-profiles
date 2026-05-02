@@ -40,6 +40,11 @@
     rules: RuntimeFilterRule[];
   }
 
+  interface ExtensionStatePayload extends RuntimeFilterState {
+    currentProfile: FilterProfile | null;
+    storageArea: StorageAreaName;
+  }
+
   interface FilterProfileMetadata {
     name?: string;
     description?: string;
@@ -62,10 +67,10 @@
     | { type: typeof SET_STATE; state?: SetStatePatch }
     | { type: typeof GET_ACTIVE_PROFILE }
     | { type: typeof SET_ACTIVE_PROFILE; activeProfileId: string | null }
-    | ({ type: typeof PROFILE_UPDATED } & RuntimeFilterState);
+    | ({ type: typeof PROFILE_UPDATED } & ExtensionStatePayload);
 
   type ExtensionResponse =
-    | ({ ok: true } & RuntimeFilterState & { currentProfile?: FilterProfile | null; storageArea?: StorageAreaName })
+    | ({ ok: true } & ExtensionStatePayload)
     | { ok: false; error: string };
 
   type MessageListener = (
@@ -919,10 +924,7 @@
     return `${IMPORTED_PROFILE_PREFIX}${slugifyProfileName(profile.metadata.name)}-${hashString(stableProfile)}`;
   }
 
-  interface ResolvedExtensionState extends RuntimeFilterState {
-    currentProfile: FilterProfile | null;
-    storageArea: StorageAreaName;
-  }
+  interface ResolvedExtensionState extends ExtensionStatePayload {}
 
   async function readExtensionState(storage: SharedStorageAdapter): Promise<ResolvedExtensionState> {
     const stored = await storage.get(null);
@@ -977,7 +979,7 @@
 
   async function broadcastProfileUpdated(
     extensionApi: ExtensionApi,
-    runtimeState: RuntimeFilterState
+    runtimeState: ResolvedExtensionState
   ): Promise<void> {
     const tabs = await extensionApi.tabs.query({
       url: ["http://*/*", "https://*/*"]

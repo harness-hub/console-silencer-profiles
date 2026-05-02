@@ -113,6 +113,15 @@
     );
   }
 
+  function getDocumentRoot(): HTMLElement {
+    const documentRoot = document.documentElement ?? document.head?.parentElement ?? document.body?.parentElement;
+    if (!documentRoot) {
+      throw new Error("Document root is unavailable.");
+    }
+
+    return documentRoot;
+  }
+
   function getRuntimeStateElement(): HTMLScriptElement {
     let stateElement = document.getElementById(RUNTIME_STATE_ELEMENT_ID) as HTMLScriptElement | null;
     if (stateElement) {
@@ -123,20 +132,16 @@
     stateElement.id = RUNTIME_STATE_ELEMENT_ID;
     stateElement.type = "application/json";
 
-    const parent = document.documentElement ?? document.head ?? document.body;
-    if (!parent) {
-      throw new Error("Document root is unavailable.");
-    }
-
-    parent.prepend(stateElement);
+    getDocumentRoot().prepend(stateElement);
     return stateElement;
   }
 
   function applyActiveProfile(activeProfileId: string | null): void {
+    const documentRoot = getDocumentRoot();
     if (activeProfileId) {
-      document.documentElement.setAttribute(ACTIVE_PROFILE_ATTRIBUTE, activeProfileId);
+      documentRoot.setAttribute(ACTIVE_PROFILE_ATTRIBUTE, activeProfileId);
     } else {
-      document.documentElement.removeAttribute(ACTIVE_PROFILE_ATTRIBUTE);
+      documentRoot.removeAttribute(ACTIVE_PROFILE_ATTRIBUTE);
     }
 
     window.dispatchEvent(
@@ -149,7 +154,7 @@
   function applyRuntimeState(runtimeState: RuntimeFilterState): void {
     applyActiveProfile(runtimeState.activeProfileId);
 
-    document.documentElement.setAttribute(
+    getDocumentRoot().setAttribute(
       FILTER_ENABLED_ATTRIBUTE,
       runtimeState.enabled ? "true" : "false"
     );

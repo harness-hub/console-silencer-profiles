@@ -1,0 +1,113 @@
+{
+  "version": "1",
+  "metadata": {
+    "name": "Vite Team Dev Noise",
+    "description": "Shared Vite development profile that drops startup banner noise, routine HMR updates, and transient WebSocket reconnect chatter."
+  },
+  "rules": [
+    {
+      "id": "vite-team.startup-ready",
+      "pattern": "^\\s*VITE\\s+v[\\w.-]+\\s+ready in \\d+\\s*ms\\s*$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup", "vite"]
+    },
+    {
+      "id": "vite-team.startup-local-url",
+      "pattern": "^\\s*(?:➜\\s*)?Local:\\s+https?://\\S+\\s*$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup", "vite"]
+    },
+    {
+      "id": "vite-team.startup-network-url",
+      "pattern": "^\\s*(?:➜\\s*)?Network:\\s+https?://\\S+\\s*$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup", "vite"]
+    },
+    {
+      "id": "vite-team.startup-network-host-hint",
+      "pattern": "^\\s*(?:➜\\s*)?Network:\\s+use\\s+(?:`--host`|--host)\\s+to\\s+expose\\s*$",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["startup", "vite"]
+    },
+    {
+      "id": "vite-team.hmr-update",
+      "pattern": "^\\[vite\\]\\s+hmr\\s+update\\b",
+      "flags": "i",
+      "methods": ["log", "info", "debug"],
+      "action": "drop",
+      "tags": ["hmr", "vite"]
+    },
+    {
+      "id": "vite-team.hmr-invalidate",
+      "pattern": "^\\[vite\\]\\s+hmr\\s+invalidate\\b",
+      "flags": "i",
+      "methods": ["log", "info", "debug"],
+      "action": "drop",
+      "tags": ["hmr", "vite"]
+    },
+    {
+      "id": "vite-team.hmr-full-reload",
+      "pattern": "^\\[vite\\]\\s+.*\\bfull[- ]reload\\b",
+      "flags": "i",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr", "vite"]
+    },
+    {
+      "id": "vite-team.hmr-page-reload",
+      "pattern": "^\\[vite\\]\\s+.*\\breloading\\s+page\\b",
+      "flags": "i",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["hmr", "vite"]
+    },
+    {
+      "id": "vite-team.ws-connected",
+      "pattern": "^\\[vite\\]\\s+connected\\.?\\s*$",
+      "flags": "i",
+      "methods": ["log", "info", "debug"],
+      "action": "drop",
+      "tags": ["hmr", "vite", "websocket"]
+    },
+    {
+      "id": "vite-team.ws-reconnect",
+      "pattern": "^\\[vite\\]\\s+.*\\b(?:reconnect(?:ing)?|trying\\s+to\\s+connect|polling\\s+for\\s+restart|connecting)\\b",
+      "flags": "i",
+      "methods": ["log", "warn", "info"],
+      "action": "drop",
+      "tags": ["hmr", "vite", "websocket"]
+    },
+    {
+      "id": "vite-team.ws-disconnected",
+      "pattern": "^\\[vite\\]\\s+.*\\b(?:server|websocket)\\s+connection\\s+lost\\b",
+      "flags": "i",
+      "methods": ["log", "warn", "info"],
+      "action": "drop",
+      "tags": ["hmr", "vite", "websocket"]
+    },
+    {
+      "id": "vite-team.deps-optimized",
+      "pattern": "^\\[vite\\]\\s+new\\s+dependencies\\s+optimized\\b",
+      "flags": "i",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["deps", "startup", "vite"]
+    },
+    {
+      "id": "vite-team.deps-reload",
+      "pattern": "^\\[vite\\]\\s+.*\\b(?:dependencies\\s+changed|reloading\\s+dependencies)\\b",
+      "flags": "i",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["deps", "vite"]
+    }
+  ]
+}

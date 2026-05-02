@@ -1,0 +1,73 @@
+{
+  "version": "1",
+  "metadata": {
+    "name": "React Team Dev Noise",
+    "description": "Shared React development profile that drops repeatable DevTools prompts, React 18 migration warnings, and strict-mode deprecation chatter."
+  },
+  "rules": [
+    {
+      "id": "react-team.devtools-prompt",
+      "pattern": "^Download the React DevTools for a better development experience:",
+      "flags": "",
+      "methods": ["log", "info"],
+      "action": "drop",
+      "tags": ["react", "devtools", "noise"]
+    },
+    {
+      "id": "react-team.reactdom-render-react18",
+      "pattern": "^Warning: ReactDOM\\.render is no longer supported in React 18\\.",
+      "flags": "",
+      "methods": ["error"],
+      "action": "drop",
+      "tags": ["react", "migration", "react18"]
+    },
+    {
+      "id": "react-team.reactdom-hydrate-react18",
+      "pattern": "^Warning: ReactDOM\\.hydrate is no longer supported in React 18\\.",
+      "flags": "",
+      "methods": ["error"],
+      "action": "drop",
+      "tags": ["react", "migration", "react18"]
+    },
+    {
+      "id": "react-team.unmountcomponentatnode-deprecated",
+      "pattern": "^Warning: unmountComponentAtNode is deprecated and will be removed in the next major release\\.",
+      "flags": "",
+      "methods": ["error"],
+      "action": "drop",
+      "tags": ["react", "migration", "deprecated-api"]
+    },
+    {
+      "id": "react-team.legacy-context-strict-mode",
+      "pattern": "^Warning: Legacy context API has been detected within a strict-mode tree\\.",
+      "flags": "",
+      "methods": ["error"],
+      "action": "drop",
+      "tags": ["react", "strict-mode", "legacy-context"]
+    },
+    {
+      "id": "react-team.finddomnode-strict-mode",
+      "pattern": "^Warning: findDOMNode is deprecated in StrictMode\\.",
+      "flags": "",
+      "methods": ["error"],
+      "action": "drop",
+      "tags": ["react", "strict-mode", "deprecated-api"]
+    },
+    {
+      "id": "react-team.legacy-lifecycle-rename",
+      "pattern": "^Warning: componentWill(?:Mount|ReceiveProps|Update) has been renamed",
+      "flags": "",
+      "methods": ["warn", "error"],
+      "action": "drop",
+      "tags": ["react", "lifecycle", "migration"]
+    },
+    {
+      "id": "react-team.unsafe-lifecycle-strict-mode",
+      "pattern": "^Warning: Using UNSAFE_componentWill(?:Mount|ReceiveProps|Update) in strict mode is not recommended\\.",
+      "flags": "",
+      "methods": ["warn", "error"],
+      "action": "drop",
+      "tags": ["react", "strict-mode", "lifecycle"]
+    }
+  ]
+}

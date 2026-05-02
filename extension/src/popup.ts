@@ -39,8 +39,8 @@
     activeProfileId: string | null;
     enabled: boolean;
     rules: RuntimeFilterRule[];
-    currentProfile?: FilterProfile | null;
-    storageArea?: StorageAreaName;
+    currentProfile: FilterProfile | null;
+    storageArea: StorageAreaName;
   }
 
   interface SetStatePatch {
@@ -101,6 +101,28 @@
 
   function isStringRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+
+  function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
+  }
+
+  function isRuntimeFilterRule(value: unknown): value is RuntimeFilterRule {
+    if (!isStringRecord(value)) {
+      return false;
+    }
+
+    return (
+      typeof value.id === "string" &&
+      typeof value.pattern === "string" &&
+      typeof value.flags === "string" &&
+      Array.isArray(value.methods) &&
+      value.methods.every((method) => isConsoleMethod(method)) &&
+      isRuleAction(value.action) &&
+      (value.tags === undefined || isStringArray(value.tags)) &&
+      (value.framework === undefined || typeof value.framework === "string") &&
+      (value.note === undefined || typeof value.note === "string")
+    );
   }
 
   function isPresetProfileId(value: string | null): value is PresetProfileId {
@@ -318,6 +340,49 @@
     };
   }
 
+  function isFilterProfileMetadata(value: unknown): value is FilterProfileMetadata {
+    if (!isStringRecord(value)) {
+      return false;
+    }
+
+    return (
+      (value.name === undefined || typeof value.name === "string") &&
+      (value.description === undefined || typeof value.description === "string")
+    );
+  }
+
+  function isFilterProfile(value: unknown): value is FilterProfile {
+    if (!isStringRecord(value)) {
+      return false;
+    }
+
+    return (
+      value.version === PROFILE_VERSION &&
+      isFilterProfileMetadata(value.metadata) &&
+      Array.isArray(value.rules) &&
+      value.rules.every((rule) => isRuntimeFilterRule(rule))
+    );
+  }
+
+  function isStorageAreaName(value: unknown): value is StorageAreaName {
+    return value === "sync" || value === "local";
+  }
+
+  function isPopupState(value: unknown): value is PopupState {
+    if (!isStringRecord(value)) {
+      return false;
+    }
+
+    return (
+      (typeof value.activeProfileId === "string" || value.activeProfileId === null) &&
+      typeof value.enabled === "boolean" &&
+      Array.isArray(value.rules) &&
+      value.rules.every((rule) => isRuntimeFilterRule(rule)) &&
+      (value.currentProfile === null || isFilterProfile(value.currentProfile)) &&
+      isStorageAreaName(value.storageArea)
+    );
+  }
+
   function isProfileUpdatedMessage(
     message: unknown
   ): message is Extract<ExtensionMessage, { type: typeof PROFILE_UPDATED }> {
@@ -326,12 +391,7 @@
     }
 
     const candidate = message as Record<string, unknown>;
-    return (
-      candidate.type === PROFILE_UPDATED &&
-      (typeof candidate.activeProfileId === "string" || candidate.activeProfileId === null) &&
-      typeof candidate.enabled === "boolean" &&
-      Array.isArray(candidate.rules)
-    );
+    return candidate.type === PROFILE_UPDATED && isPopupState(candidate);
   }
 
   const enabledInput = document.querySelector<HTMLInputElement>("[data-enabled-input]");
@@ -394,8 +454,8 @@
     presetPicker.value = isPresetProfileId(state.activeProfileId) ? state.activeProfileId : "";
     currentProfileElement.textContent =
       state.currentProfile?.metadata.name ?? state.activeProfileId ?? "None";
-    storageAreaElement.textContent = state.storageArea === "sync" ? "sync" : "local";
-    renderExport(state.currentProfile ?? null);
+    storageAreaElement.textContent = state.storageArea;
+    renderExport(state.currentProfile);
   }
 
   async function sendMessage(message: ExtensionMessage): Promise<PopupState> {
@@ -403,6 +463,10 @@
 
     if (!response.ok) {
       throw new Error(response.error);
+    }
+
+    if (!isPopupState(response)) {
+      throw new Error("Popup received an invalid runtime state payload.");
     }
 
     return response;

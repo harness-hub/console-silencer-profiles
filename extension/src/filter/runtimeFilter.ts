@@ -307,8 +307,7 @@
   const controller = installRuntimeFilter();
   runtime[GLOBAL_STATE_KEY] = controller;
 
-  window.addEventListener(RUNTIME_FILTER_EVENT_NAME, (event) => {
-    const customEvent = event as CustomEvent<unknown>;
-    controller.applyState(isRuntimeFilterState(customEvent.detail) ? customEvent.detail : null);
+  window.addEventListener(RUNTIME_FILTER_EVENT_NAME, () => {
+    controller.applyState(readEmbeddedState());
   });
 })();
