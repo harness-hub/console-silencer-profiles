@@ -1,0 +1,37 @@
+{
+  "version": "1",
+  "metadata": {
+    "name": "demo-roundtrip",
+    "description": "Generated 3 rules from logs (min-count=2)",
+    "source": "generated"
+  },
+  "rules": [
+    {
+      "id": "devtools.0f340e497daf45165ba9c281012024a727e26362f313ec758395a9adfc53e4d7",
+      "pattern": "^worker\\s+shard=[+-]?\\d+(?:\\.\\d+)?\\s+heartbeat\\s+seq=[+-]?\\d+(?:\\.\\d+)?\\s+token=(?:0x)?[A-Fa-f0-9]{6,}$",
+      "flags": "",
+      "methods": [
+        "log"
+      ],
+      "action": "drop"
+    },
+    {
+      "id": "devtools.ef90e814078d379ee5c5e58d04ddd3c6ea11dd4b9c7699fb2b7f2f370ab59cc8",
+      "pattern": "^\\[vite\\]\\s+hmr\\s+update\\s+/src/App\\.tsx\\?t=[+-]?\\d+(?:\\.\\d+)?$",
+      "flags": "",
+      "methods": [
+        "log"
+      ],
+      "action": "drop"
+    },
+    {
+      "id": "devtools.f7ed44ffa374962c906d650b39caecb4b5ee2764312e039662f3b1770b5abf81",
+      "pattern": "^cache\\s+miss\\s+for\\s+request\\s+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\s+build\\s+(?:0x)?[A-Fa-f0-9]{6,}\\s+after\\s+[+-]?\\d+(?:\\.\\d+)?ms$",
+      "flags": "",
+      "methods": [
+        "log"
+      ],
+      "action": "drop"
+    }
+  ]
+}

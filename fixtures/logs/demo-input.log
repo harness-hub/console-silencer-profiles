@@ -1,0 +1,9 @@
+[vite] hmr update /src/App.tsx?t=1715054401
+[vite] hmr update /src/App.tsx?t=1715054428
+[vite] hmr update /src/App.tsx?t=1715054499
+cache miss for request 550e8400-e29b-41d4-a716-446655440000 build deadbeef after 12ms
+cache miss for request 123e4567-e89b-12d3-a456-426614174000 build c0ffee42 after 18ms
+cache miss for request f47ac10b-58cc-4372-a567-0e02b2c3d479 build 0xabc123ff after 27ms
+worker shard=4 heartbeat seq=101 token=ab12cd34
+worker shard=7 heartbeat seq=102 token=cd34ef56
+worker shard=9 heartbeat seq=103 token=ef56ab78

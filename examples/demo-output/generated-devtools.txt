@@ -1,0 +1,7 @@
+# name: generated.profile
+# description: Generated 3 rules from logs (min-count=2)
+# source: generated
+
+/^\[vite\]\s+hmr\s+update\s+\/src\/App\.tsx\?t=[+-]?\d+(?:\.\d+)?$/
+/^cache\s+miss\s+for\s+request\s+[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\s+build\s+(?:0x)?[A-Fa-f0-9]{6,}\s+after\s+[+-]?\d+(?:\.\d+)?ms$/
+/^worker\s+shard=[+-]?\d+(?:\.\d+)?\s+heartbeat\s+seq=[+-]?\d+(?:\.\d+)?\s+token=(?:0x)?[A-Fa-f0-9]{6,}$/

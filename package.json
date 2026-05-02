@@ -15,7 +15,7 @@
     "typecheck:extension": "tsc -p extension/tsconfig.json --noEmit",
     "test": "npm run build:cli && python3 -m pytest",
     "lint": "echo \"lint placeholder\"",
-    "demo": "npm run demo:generate",
+    "demo": "node scripts/demo-journey.mjs",
     "demo:generate": "npm run build:cli && node dist/cli/index.js generate --input fixtures/logs/sample-observed.log --output profiles/generated.sample.json --preset react --min-count 2"
   },
   "dependencies": {
