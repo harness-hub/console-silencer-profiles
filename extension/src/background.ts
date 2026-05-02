@@ -1,16 +1,27 @@
 (() => {
+  const serviceWorkerGlobal = globalThis as typeof globalThis & {
+    importScripts?: (...paths: string[]) => void;
+  };
+  serviceWorkerGlobal.importScripts?.("sync/storage.js");
+
+  const GET_STATE = "getState";
+  const SET_STATE = "setState";
   const GET_ACTIVE_PROFILE = "GET_ACTIVE_PROFILE";
   const SET_ACTIVE_PROFILE = "SET_ACTIVE_PROFILE";
   const PROFILE_UPDATED = "PROFILE_UPDATED";
+  const PROFILE_VERSION = "1";
   const ACTIVE_PROFILE_STORAGE_KEY = "activeProfileId";
   const ENABLED_STORAGE_KEY = "enabled";
   const PROFILES_STORAGE_KEY = "profiles";
   const PROFILE_STORAGE_PREFIX = "profile:";
+  const IMPORTED_PROFILE_PREFIX = "imported:";
   const CONSOLE_METHODS = ["log", "warn", "error", "info", "debug"] as const;
   const RULE_ACTIONS = ["drop", "dim", "tag"] as const;
+  const VALID_FLAG_CHARS = ["d", "g", "i", "m", "s", "u", "v", "y"] as const;
 
   type ConsoleMethod = (typeof CONSOLE_METHODS)[number];
   type RuleAction = (typeof RULE_ACTIONS)[number];
+  type StorageAreaName = "sync" | "local";
 
   interface RuntimeFilterRule {
     id: string;
@@ -29,12 +40,33 @@
     rules: RuntimeFilterRule[];
   }
 
+  interface FilterProfileMetadata {
+    name?: string;
+    description?: string;
+  }
+
+  interface FilterProfile {
+    version: typeof PROFILE_VERSION;
+    metadata: FilterProfileMetadata;
+    rules: RuntimeFilterRule[];
+  }
+
+  interface SetStatePatch {
+    enabled?: boolean;
+    activeProfileId?: string | null;
+    importedProfile?: FilterProfile;
+  }
+
   type ExtensionMessage =
+    | { type: typeof GET_STATE }
+    | { type: typeof SET_STATE; state?: SetStatePatch }
     | { type: typeof GET_ACTIVE_PROFILE }
     | { type: typeof SET_ACTIVE_PROFILE; activeProfileId: string | null }
     | ({ type: typeof PROFILE_UPDATED } & RuntimeFilterState);
 
-  type ExtensionResponse = ({ ok: true } & RuntimeFilterState) | { ok: false; error: string };
+  type ExtensionResponse =
+    | ({ ok: true } & RuntimeFilterState & { currentProfile?: FilterProfile | null; storageArea?: StorageAreaName })
+    | { ok: false; error: string };
 
   type MessageListener = (
     message: unknown,
@@ -42,18 +74,10 @@
     sendResponse: (response: ExtensionResponse) => void
   ) => boolean | void;
 
-  type StorageRecord = Record<string, unknown>;
-
   interface ExtensionApi {
     runtime: {
       onMessage: {
         addListener(listener: MessageListener): void;
-      };
-    };
-    storage: {
-      local: {
-        get(keys?: string | string[] | null): Promise<StorageRecord>;
-        set(items: StorageRecord): Promise<void>;
       };
     };
     tabs: {
@@ -420,11 +444,37 @@
     ]
   };
 
+  type StorageRecord = Record<string, unknown>;
+
+  interface SharedStorageAdapter {
+    area: StorageAreaName;
+    get(keys?: string | string[] | null): Promise<StorageRecord>;
+    set(items: StorageRecord): Promise<void>;
+  }
+
+  type ExtensionRuntimeScope = typeof globalThis & {
+    browser?: ExtensionApi;
+    chrome?: ExtensionApi;
+    __consoleSilencerStorage?: SharedStorageAdapter;
+  };
+
+  const BUILTIN_PROFILE_METADATA: Readonly<Record<string, FilterProfileMetadata>> = {
+    react: {
+      name: "React preset",
+      description: "Built-in filtering rules for common React development noise."
+    },
+    next: {
+      name: "Next preset",
+      description: "Built-in filtering rules for recurring Next.js dev-server output."
+    },
+    vite: {
+      name: "Vite preset",
+      description: "Built-in filtering rules for Vite startup and HMR chatter."
+    }
+  };
+
   function getExtensionApi(): ExtensionApi {
-    const runtime = globalThis as typeof globalThis & {
-      browser?: ExtensionApi;
-      chrome?: ExtensionApi;
-    };
+    const runtime = globalThis as ExtensionRuntimeScope;
     const extensionApi = runtime.browser ?? runtime.chrome;
 
     if (!extensionApi) {
@@ -432,6 +482,17 @@
     }
 
     return extensionApi;
+  }
+
+  function getStorageAdapter(): SharedStorageAdapter {
+    const runtime = globalThis as ExtensionRuntimeScope;
+    const adapter = runtime.__consoleSilencerStorage;
+
+    if (!adapter) {
+      throw new Error("Shared storage adapter is unavailable.");
+    }
+
+    return adapter;
   }
 
   function serializeError(error: unknown): string {
@@ -485,10 +546,28 @@
     return typeof value === "string" || value === null;
   }
 
+  function isSetStatePatch(value: unknown): value is SetStatePatch {
+    if (!isRecord(value)) {
+      return false;
+    }
+
+    return (
+      (value.enabled === undefined || typeof value.enabled === "boolean") &&
+      (value.activeProfileId === undefined || isProfileValue(value.activeProfileId)) &&
+      (value.importedProfile === undefined || isRecord(value.importedProfile))
+    );
+  }
+
   function isSetActiveProfileMessage(
     message: Record<string, unknown>
   ): message is Extract<ExtensionMessage, { type: typeof SET_ACTIVE_PROFILE }> {
     return message.type === SET_ACTIVE_PROFILE && isProfileValue(message.activeProfileId);
+  }
+
+  function isSetStateMessage(
+    message: Record<string, unknown>
+  ): message is Extract<ExtensionMessage, { type: typeof SET_STATE }> {
+    return message.type === SET_STATE && (message.state === undefined || isSetStatePatch(message.state));
   }
 
   function isExtensionMessage(message: unknown): message is ExtensionMessage {
@@ -496,7 +575,100 @@
       return false;
     }
 
-    return message.type === GET_ACTIVE_PROFILE || isSetActiveProfileMessage(message);
+    return (
+      message.type === GET_STATE ||
+      message.type === GET_ACTIVE_PROFILE ||
+      isSetStateMessage(message) ||
+      isSetActiveProfileMessage(message)
+    );
+  }
+
+  function assert(condition: unknown, path: string, message: string): asserts condition {
+    if (!condition) {
+      throw new Error(`${path}: ${message}`);
+    }
+  }
+
+  function assertNoAdditionalProperties(
+    record: Record<string, unknown>,
+    allowedKeys: readonly string[],
+    path: string
+  ): void {
+    for (const key of Object.keys(record)) {
+      assert(allowedKeys.includes(key), `${path}/${key}`, "unexpected property");
+    }
+  }
+
+  function requireRecord(value: unknown, path: string): Record<string, unknown> {
+    assert(isRecord(value), path, "must be an object");
+    return value;
+  }
+
+  function requireString(
+    value: unknown,
+    path: string,
+    options: {
+      minLength?: number;
+      maxLength?: number;
+      pattern?: RegExp;
+    } = {}
+  ): string {
+    assert(typeof value === "string", path, "must be a string");
+    const trimmed = value.trim();
+    const minLength = options.minLength ?? 0;
+
+    assert(trimmed.length >= minLength, path, `must be at least ${minLength} character${minLength === 1 ? "" : "s"}`);
+
+    if (options.maxLength !== undefined) {
+      assert(
+        trimmed.length <= options.maxLength,
+        path,
+        `must be at most ${options.maxLength} characters`
+      );
+    }
+
+    if (options.pattern) {
+      assert(options.pattern.test(trimmed), path, "has an invalid format");
+    }
+
+    return trimmed;
+  }
+
+  function requireOptionalString(
+    value: unknown,
+    path: string,
+    options: {
+      maxLength: number;
+      pattern?: RegExp;
+    }
+  ): string | undefined {
+    if (value === undefined) {
+      return undefined;
+    }
+
+    return requireString(value, path, {
+      minLength: 1,
+      maxLength: options.maxLength,
+      pattern: options.pattern
+    });
+  }
+
+  function ensureUniqueStrings(values: string[], path: string): void {
+    const seen = new Set<string>();
+
+    for (const value of values) {
+      assert(!seen.has(value), path, "must not contain duplicates");
+      seen.add(value);
+    }
+  }
+
+  function normalizeFlags(flags: string): string {
+    const uniqueFlags = [...new Set(flags.split(""))];
+    uniqueFlags.sort(
+      (left, right) => VALID_FLAG_CHARS.indexOf(left as (typeof VALID_FLAG_CHARS)[number]) -
+        VALID_FLAG_CHARS.indexOf(right as (typeof VALID_FLAG_CHARS)[number])
+    );
+    return uniqueFlags.join("");
   }
 
   function cloneRule(rule: RuntimeFilterRule): RuntimeFilterRule {
@@ -512,26 +684,179 @@
     };
   }
 
-  function extractRules(value: unknown): RuntimeFilterRule[] | null {
-    if (Array.isArray(value) && value.every((rule) => isRuntimeFilterRule(rule))) {
-      return value.map((rule) => cloneRule(rule));
+  function cloneProfile(profile: FilterProfile): FilterProfile {
+    return {
+      version: profile.version,
+      metadata: { ...profile.metadata },
+      rules: profile.rules.map((rule) => cloneRule(rule))
+    };
+  }
+
+  function validateAndNormalizeRule(value: unknown, index: number): RuntimeFilterRule {
+    const path = `/rules/${index}`;
+    const record = requireRecord(value, path);
+    assertNoAdditionalProperties(
+      record,
+      ["id", "pattern", "flags", "methods", "action", "tags", "framework", "note"],
+      path
+    );
+
+    const id = requireString(record.id, `${path}/id`, {
+      minLength: 1,
+      maxLength: 120,
+      pattern: /^[a-zA-Z0-9._:-]+$/
+    });
+    const pattern = requireString(record.pattern, `${path}/pattern`, {
+      minLength: 1
+    });
+    const flags = requireString(record.flags ?? "", `${path}/flags`, {
+      minLength: 0,
+      maxLength: 8,
+      pattern: /^[dgimsuvy]*$/
+    });
+
+    assert(Array.isArray(record.methods), `${path}/methods`, "must be an array");
+    assert(record.methods.length > 0, `${path}/methods`, "must contain at least one method");
+    assert(
+      record.methods.every((method) => isConsoleMethod(method)),
+      `${path}/methods`,
+      "must only include log, warn, error, info, or debug"
+    );
+
+    const methods = [...record.methods];
+    ensureUniqueStrings(methods, `${path}/methods`);
+    methods.sort((left, right) => CONSOLE_METHODS.indexOf(left) - CONSOLE_METHODS.indexOf(right));
+
+    assert(isRuleAction(record.action), `${path}/action`, "must be drop, dim, or tag");
+
+    let tags: string[] | undefined;
+    if (record.tags !== undefined) {
+      assert(Array.isArray(record.tags), `${path}/tags`, "must be an array");
+      assert(record.tags.length > 0, `${path}/tags`, "must contain at least one tag");
+      tags = record.tags.map((tag, tagIndex) =>
+        requireString(tag, `${path}/tags/${tagIndex}`, {
+          minLength: 1,
+          maxLength: 64,
+          pattern: /^[a-zA-Z0-9][a-zA-Z0-9:_-]*$/
+        })
+      );
+      ensureUniqueStrings(tags, `${path}/tags`);
+      tags.sort((left, right) => left.localeCompare(right));
     }
 
-    if (!isRecord(value)) {
+    const framework = requireOptionalString(record.framework, `${path}/framework`, {
+      maxLength: 64,
+      pattern: /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/
+    });
+    const note = requireOptionalString(record.note, `${path}/note`, {
+      maxLength: 280
+    });
+
+    try {
+      new RegExp(pattern, flags);
+    } catch (error) {
+      throw new Error(`${path}: ${serializeError(error)}`);
+    }
+
+    return {
+      id,
+      pattern,
+      flags: normalizeFlags(flags),
+      methods,
+      action: record.action,
+      ...(tags ? { tags } : {}),
+      ...(framework ? { framework } : {}),
+      ...(note ? { note } : {})
+    };
+  }
+
+  function ruleKey(rule: RuntimeFilterRule): string {
+    return [
+      rule.id,
+      rule.pattern,
+      rule.flags,
+      rule.action,
+      rule.methods.join(","),
+      (rule.tags ?? []).join(","),
+      rule.framework ?? "",
+      rule.note ?? ""
+    ].join("\t");
+  }
+
+  function validateAndNormalizeProfile(value: unknown): FilterProfile {
+    const record = requireRecord(value, "/");
+    assertNoAdditionalProperties(record, ["version", "metadata", "rules"], "/");
+
+    assert(record.version === PROFILE_VERSION, "/version", 'must be "1"');
+
+    const metadataRecord = requireRecord(record.metadata, "/metadata");
+    assertNoAdditionalProperties(metadataRecord, ["name", "description"], "/metadata");
+
+    const name = requireOptionalString(metadataRecord.name, "/metadata/name", { maxLength: 120 });
+    const description = requireOptionalString(metadataRecord.description, "/metadata/description", {
+      maxLength: 280
+    });
+
+    assert(Array.isArray(record.rules), "/rules", "must be an array");
+    assert(record.rules.length > 0, "/rules", "must contain at least one rule");
+
+    const rules = record.rules.map((rule, index) => validateAndNormalizeRule(rule, index));
+    const uniqueRules = [...new Map(rules.map((rule) => [ruleKey(rule), rule])).values()];
+    uniqueRules.sort((left, right) => ruleKey(left).localeCompare(ruleKey(right)));
+
+    return {
+      version: PROFILE_VERSION,
+      metadata: {
+        ...(name ? { name } : {}),
+        ...(description ? { description } : {})
+      },
+      rules: uniqueRules
+    };
+  }
+
+  function buildLegacyProfile(profileId: string, value: unknown): FilterProfile | null {
+    if (Array.isArray(value) && value.every((rule) => isRuntimeFilterRule(rule))) {
+      return {
+        version: PROFILE_VERSION,
+        metadata: { name: profileId },
+        rules: value.map((rule) => cloneRule(rule))
+      };
+    }
+
+    if (!isRecord(value) || !Array.isArray(value.rules) || !value.rules.every((rule) => isRuntimeFilterRule(rule))) {
       return null;
     }
 
-    const nestedRules = value.rules;
-    return Array.isArray(nestedRules) && nestedRules.every((rule) => isRuntimeFilterRule(rule))
-      ? nestedRules.map((rule) => cloneRule(rule))
-      : null;
+    const metadata = isRecord(value.metadata)
+      ? {
+          ...(typeof value.metadata.name === "string" && value.metadata.name.trim().length > 0
+            ? { name: value.metadata.name.trim() }
+            : {}),
+          ...(typeof value.metadata.description === "string" &&
+          value.metadata.description.trim().length > 0
+            ? { description: value.metadata.description.trim() }
+            : {})
+        }
+      : { name: profileId };
+
+    return {
+      version: PROFILE_VERSION,
+      metadata,
+      rules: value.rules.map((rule) => cloneRule(rule))
+    };
   }
 
-  function resolveStoredProfileRules(
-    activeProfileId: string,
-    stored: StorageRecord
-  ): RuntimeFilterRule[] | null {
-    const directProfile = extractRules(stored[`${PROFILE_STORAGE_PREFIX}${activeProfileId}`]);
+  function extractStoredProfile(profileId: string, value: unknown): FilterProfile | null {
+    try {
+      return validateAndNormalizeProfile(value);
+    } catch {
+      const legacyProfile = buildLegacyProfile(profileId, value);
+      return legacyProfile ? validateAndNormalizeProfile(legacyProfile) : null;
+    }
+  }
+
+  function resolveStoredProfile(activeProfileId: string, stored: StorageRecord): FilterProfile | null {
+    const directProfile = extractStoredProfile(activeProfileId, stored[`${PROFILE_STORAGE_PREFIX}${activeProfileId}`]);
     if (directProfile) {
       return directProfile;
     }
@@ -541,36 +866,105 @@
       return null;
     }
 
-    return extractRules(profiles[activeProfileId]);
+    return extractStoredProfile(activeProfileId, profiles[activeProfileId]);
   }
 
-  function resolveBuiltinProfileRules(activeProfileId: string): RuntimeFilterRule[] {
-    const builtinProfile = BUILTIN_PROFILES[activeProfileId] ?? BUILTIN_PROFILES[activeProfileId.toLowerCase()];
-    return builtinProfile ? builtinProfile.map((rule) => cloneRule(rule)) : [];
+  function resolveBuiltinProfile(activeProfileId: string): FilterProfile | null {
+    const builtinRules =
+      BUILTIN_PROFILES[activeProfileId] ?? BUILTIN_PROFILES[activeProfileId.toLowerCase()];
+
+    if (!builtinRules) {
+      return null;
+    }
+
+    return validateAndNormalizeProfile({
+      version: PROFILE_VERSION,
+      metadata: BUILTIN_PROFILE_METADATA[activeProfileId.toLowerCase()] ?? {
+        name: activeProfileId
+      },
+      rules: builtinRules.map((rule) => cloneRule(rule))
+    });
   }
 
-  function resolveRules(activeProfileId: string, stored: StorageRecord): RuntimeFilterRule[] {
-    const storedRules = resolveStoredProfileRules(activeProfileId, stored);
-    return storedRules ?? resolveBuiltinProfileRules(activeProfileId);
+  function resolveCurrentProfile(activeProfileId: string | null, stored: StorageRecord): FilterProfile | null {
+    if (!activeProfileId) {
+      return null;
+    }
+
+    return resolveStoredProfile(activeProfileId, stored) ?? resolveBuiltinProfile(activeProfileId);
   }
 
-  async function readRuntimeState(extensionApi: ExtensionApi): Promise<RuntimeFilterState> {
-    const stored = await extensionApi.storage.local.get(null);
+  function hashString(value: string): string {
+    let hash = 2166136261;
+
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function slugifyProfileName(name: string | undefined): string {
+    const slug = (name ?? "profile")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    return slug.length > 0 ? slug : "profile";
+  }
+
+  function createImportedProfileId(profile: FilterProfile): string {
+    const stableProfile = JSON.stringify(profile);
+    return `${IMPORTED_PROFILE_PREFIX}${slugifyProfileName(profile.metadata.name)}-${hashString(stableProfile)}`;
+  }
+
+  interface ResolvedExtensionState extends RuntimeFilterState {
+    currentProfile: FilterProfile | null;
+    storageArea: StorageAreaName;
+  }
+
+  async function readExtensionState(storage: SharedStorageAdapter): Promise<ResolvedExtensionState> {
+    const stored = await storage.get(null);
     const activeProfileId = normalizeProfileId(stored[ACTIVE_PROFILE_STORAGE_KEY]);
     const enabled = typeof stored[ENABLED_STORAGE_KEY] === "boolean" ? stored[ENABLED_STORAGE_KEY] : true;
+    const currentProfile = resolveCurrentProfile(activeProfileId, stored);
 
     return {
       activeProfileId,
       enabled,
-      rules: activeProfileId ? resolveRules(activeProfileId, stored) : []
+      rules: currentProfile ? currentProfile.rules.map((rule) => cloneRule(rule)) : [],
+      currentProfile: currentProfile ? cloneProfile(currentProfile) : null,
+      storageArea: storage.area
     };
   }
 
-  async function writeActiveProfileId(
-    extensionApi: ExtensionApi,
-    activeProfileId: string | null
-  ): Promise<void> {
-    await extensionApi.storage.local.set({ [ACTIVE_PROFILE_STORAGE_KEY]: activeProfileId });
+  async function applyStatePatch(
+    storage: SharedStorageAdapter,
+    patch: SetStatePatch
+  ): Promise<ResolvedExtensionState> {
+    const updates: StorageRecord = {};
+
+    if (patch.enabled !== undefined) {
+      updates[ENABLED_STORAGE_KEY] = patch.enabled;
+    }
+
+    if (patch.activeProfileId !== undefined) {
+      updates[ACTIVE_PROFILE_STORAGE_KEY] = patch.activeProfileId;
+    }
+
+    if (patch.importedProfile !== undefined) {
+      const normalizedProfile = validateAndNormalizeProfile(patch.importedProfile);
+      const importedProfileId = createImportedProfileId(normalizedProfile);
+      updates[`${PROFILE_STORAGE_PREFIX}${importedProfileId}`] = normalizedProfile;
+      updates[ACTIVE_PROFILE_STORAGE_KEY] = importedProfileId;
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await storage.set(updates);
+    }
+
+    return readExtensionState(storage);
   }
 
   function isIgnorableBroadcastError(error: unknown): boolean {
@@ -607,16 +1001,17 @@
   }
 
   const extensionApi = getExtensionApi();
+  const storage = getStorageAdapter();
 
   extensionApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!isExtensionMessage(message)) {
       return false;
     }
 
-    if (message.type === GET_ACTIVE_PROFILE) {
+    if (message.type === GET_STATE || message.type === GET_ACTIVE_PROFILE) {
       void (async () => {
         try {
-          sendResponse({ ok: true, ...(await readRuntimeState(extensionApi)) });
+          sendResponse({ ok: true, ...(await readExtensionState(storage)) });
         } catch (error) {
           sendResponse({ ok: false, error: serializeError(error) });
         }
@@ -626,10 +1021,12 @@
 
     void (async () => {
       try {
-        await writeActiveProfileId(extensionApi, message.activeProfileId);
-        const runtimeState = await readRuntimeState(extensionApi);
-        await broadcastProfileUpdated(extensionApi, runtimeState);
-        sendResponse({ ok: true, ...runtimeState });
+        const nextState =
+          message.type === SET_STATE
+            ? await applyStatePatch(storage, message.state ?? {})
+            : await applyStatePatch(storage, { activeProfileId: message.activeProfileId });
+        await broadcastProfileUpdated(extensionApi, nextState);
+        sendResponse({ ok: true, ...nextState });
       } catch (error) {
         sendResponse({ ok: false, error: serializeError(error) });
       }

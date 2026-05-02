@@ -10,34 +10,74 @@
     <main class="popup">
       <header class="popup__header">
         <p class="popup__eyebrow">Console Silencer Profiles</p>
-        <h1 class="popup__title">Active profile</h1>
+        <h1 class="popup__title">Profile controls</h1>
       </header>
 
-      <section class="popup__card" aria-live="polite">
-        <p class="popup__label">Current selection</p>
-        <p class="popup__current" data-current-profile>None</p>
+      <section class="popup__card popup__card--controls">
+        <label class="popup__toggle">
+          <input data-enabled-input type="checkbox" />
+          <span>Enable filtering</span>
+        </label>
+
+        <label class="popup__field">
+          <span class="popup__label">Preset</span>
+          <select class="popup__select" data-preset-select>
+            <option value="">Imported profile</option>
+            <option value="react">react</option>
+            <option value="next">next</option>
+            <option value="vite">vite</option>
+          </select>
+        </label>
+
+        <dl class="popup__meta">
+          <div>
+            <dt class="popup__label">Active</dt>
+            <dd class="popup__value" data-current-profile>None</dd>
+          </div>
+          <div>
+            <dt class="popup__label">Storage</dt>
+            <dd class="popup__value" data-storage-area>Pending</dd>
+          </div>
+        </dl>
       </section>
 
-      <form class="popup__form" data-profile-form>
+      <section class="popup__card popup__card--stack">
         <label class="popup__field">
-          <span class="popup__label">Profile id</span>
-          <input
-            class="popup__input"
-            data-profile-input
-            name="activeProfileId"
-            type="text"
-            placeholder="default"
-            autocomplete="off"
-          />
+          <span class="popup__label">Import profile JSON</span>
+          <textarea
+            class="popup__textarea"
+            data-import-input
+            placeholder='{"version":"1","metadata":{"name":"My profile"},"rules":[...]}'
+            spellcheck="false"
+          ></textarea>
         </label>
 
         <div class="popup__actions">
-          <button class="popup__button" data-save-button type="submit">Save</button>
+          <button class="popup__button" data-import-button type="button">Apply import</button>
         </div>
-      </form>
+      </section>
 
-      <p class="popup__status" data-status>Ready</p>
+      <section class="popup__card popup__card--stack">
+        <label class="popup__field">
+          <span class="popup__label">Export current profile JSON</span>
+          <textarea
+            class="popup__textarea"
+            data-export-output
+            readonly
+            spellcheck="false"
+          ></textarea>
+        </label>
+
+        <div class="popup__actions">
+          <button class="popup__button popup__button--secondary" data-export-button type="button">
+            Refresh export
+          </button>
+        </div>
+      </section>
+
+      <p class="popup__status" data-status role="status" aria-live="polite">Loading state...</p>
     </main>
+    <script src="sync/storage.js"></script>
     <script src="popup.js" defer></script>
   </body>
 </html>

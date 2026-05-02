@@ -5,20 +5,19 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 360px;
   background: #111827;
   color: #f9fafb;
 }
 
 .popup {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   padding: 16px;
 }
 
 .popup__header,
-.popup__card,
-.popup__form {
+.popup__card {
   display: grid;
   gap: 8px;
 }
@@ -31,18 +30,18 @@ body {
   color: #cbd5e1;
 }
 
-.popup__title,
-.popup__current {
+.popup__title {
   margin: 0;
 }
 
 .popup__title {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .popup__card,
 .popup__field,
-.popup__actions {
+.popup__actions,
+.popup__meta {
   display: grid;
   gap: 8px;
 }
@@ -54,12 +53,45 @@ body {
   background: rgba(15, 23, 42, 0.85);
 }
 
-.popup__current {
-  font-size: 18px;
+.popup__card--controls {
+  gap: 12px;
+}
+
+.popup__card--stack {
+  gap: 10px;
+}
+
+.popup__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
   font-weight: 600;
 }
 
-.popup__input,
+.popup__toggle input {
+  margin: 0;
+}
+
+.popup__meta {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.popup__meta div {
+  display: grid;
+  gap: 4px;
+}
+
+.popup__value {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f8fafc;
+  word-break: break-word;
+}
+
+.popup__select,
+.popup__textarea,
 .popup__button {
   border-radius: 10px;
   border: 1px solid #475569;
@@ -67,9 +99,15 @@ body {
   font: inherit;
 }
 
-.popup__input {
+.popup__select,
+.popup__textarea {
   background: #0f172a;
   color: inherit;
+}
+
+.popup__textarea {
+  min-height: 120px;
+  resize: vertical;
 }
 
 .popup__button {
@@ -79,7 +117,20 @@ body {
   font-weight: 600;
 }
 
+.popup__button--secondary {
+  background: #1e293b;
+}
+
 .popup__button:disabled {
   cursor: wait;
   opacity: 0.75;
+}
+
+.popup__status {
+  min-height: 18px;
+  padding: 0 2px;
+}
+
+.popup__status--error {
+  color: #fda4af;
 }
