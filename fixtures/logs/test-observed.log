@@ -1,0 +1,6 @@
+cache hit request 101 build 0xabc123 session 550e8400-e29b-41d4-a716-446655440000
+cache hit request 202 build deadbeef session 123e4567-e89b-12d3-a456-426614174000
+cache hit request 303 build 0xdef456 session f47ac10b-58cc-4372-a567-0e02b2c3d479
+worker 7 processed 12ms
+worker 8 processed 13ms
+single unique line
